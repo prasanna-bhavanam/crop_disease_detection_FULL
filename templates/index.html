@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CropGuard — AI Disease Detection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@300;400;500;600&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --green-deep: #091f11;
+      --green-mid: #163424;
+      --green-bright: #2a6e3f;
+      --green-vivid: #38b257;
+      --green-lime: #9fdb55;
+      --cream: #f2ede3;
+      --cream-dim: rgba(242,237,227,0.6);
+      --cream-faint: rgba(242,237,227,0.25);
+      --gold: #d4a843;
+      --red: #c0392b;
+      --orange: #e67e22;
+      --shadow-glow: 0 0 60px rgba(56,178,87,0.15);
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--green-deep);
+      color: var(--cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body.lang-te { font-family: 'Noto Sans Telugu', 'DM Sans', sans-serif; }
+    body.lang-hi { font-family: 'Noto Sans Devanagari', 'DM Sans', sans-serif; }
+
+    /* BG effects */
+    .bg-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 50% at 15% 10%, rgba(56,178,87,0.13) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 70% at 85% 85%, rgba(159,219,85,0.07) 0%, transparent 60%);
+    }
+
+    .grain {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    }
+
+    /* ==================== NAVBAR ==================== */
+    nav {
+      position: relative; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 40px;
+      border-bottom: 1px solid rgba(159,219,85,0.1);
+      backdrop-filter: blur(12px);
+      background: rgba(9,31,17,0.6);
+    }
+
+    .logo {
+      display: flex; align-items: center; gap: 12px;
+      font-family: 'Playfair Display', serif;
+      font-size: 22px; font-weight: 900;
+      color: var(--green-lime);
+    }
+
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--green-bright), var(--green-lime));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 16px rgba(56,178,87,0.4);
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+
+    /* Language switcher */
+    .lang-switcher {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(159,219,85,0.15);
+      border-radius: 100px;
+      padding: 4px;
+    }
+
+    .lang-btn {
+      background: transparent; border: none; cursor: pointer;
+      font-size: 12px; font-weight: 700;
+      color: rgba(242,237,227,0.45);
+      padding: 6px 14px; border-radius: 100px;
+      transition: all 0.25s;
+      letter-spacing: 0.5px;
+      font-family: inherit;
+    }
+
+    .lang-btn.active {
+      background: linear-gradient(135deg, var(--green-bright), var(--green-vivid));
+      color: white;
+      box-shadow: 0 2px 12px rgba(56,178,87,0.4);
+    }
+
+    /* Voice button in nav */
+    .voice-nav-btn {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(159,219,85,0.15);
+      color: var(--cream-dim);
+      border-radius: 100px;
+      padding: 8px 18px;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      transition: all 0.3s;
+      font-family: inherit;
+    }
+
+    .voice-nav-btn:hover {
+      background: rgba(56,178,87,0.15);
+      border-color: rgba(159,219,85,0.4);
+      color: var(--green-lime);
+    }
+
+    .voice-nav-btn.listening {
+      background: rgba(192,57,43,0.2);
+      border-color: rgba(192,57,43,0.5);
+      color: #e74c3c;
+      animation: pulse-red 1s ease infinite;
+    }
+
+    @keyframes pulse-red {
+      0%,100% { box-shadow: 0 0 0 0 rgba(192,57,43,0.4); }
+      50% { box-shadow: 0 0 0 8px rgba(192,57,43,0); }
+    }
+
+    .mic-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: currentColor;
+      transition: all 0.3s;
+    }
+
+    .voice-nav-btn.listening .mic-dot { animation: blink 0.6s ease infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* ==================== VOICE ASSISTANT PANEL ==================== */
+    .voice-panel {
+      position: fixed; bottom: 24px; right: 24px; z-index: 200;
+      width: 340px;
+      background: rgba(13,40,22,0.97);
+      border: 1px solid rgba(159,219,85,0.2);
+      border-radius: 20px;
+      padding: 20px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      transform: translateY(20px); opacity: 0;
+      pointer-events: none;
+      transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    .voice-panel.open {
+      transform: translateY(0); opacity: 1; pointer-events: all;
+    }
+
+    .vp-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .vp-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 16px; font-weight: 700; color: var(--green-lime);
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .vp-close {
+      background: rgba(255,255,255,0.07); border: none; border-radius: 8px;
+      width: 28px; height: 28px; cursor: pointer; color: var(--cream-dim);
+      font-size: 16px; display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .vp-close:hover { background: rgba(192,57,43,0.3); color: #e74c3c; }
+
+    .vp-visualizer {
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      height: 48px; margin-bottom: 14px;
+    }
+
+    .vp-bar {
+      width: 4px; border-radius: 4px;
+      background: var(--green-vivid);
+      height: 8px;
+      transition: height 0.1s ease;
+    }
+
+    .voice-panel.speaking .vp-bar { animation: wave 0.8s ease infinite; }
+    .vp-bar:nth-child(1) { animation-delay: 0s; }
+    .vp-bar:nth-child(2) { animation-delay: 0.1s; }
+    .vp-bar:nth-child(3) { animation-delay: 0.2s; }
+    .vp-bar:nth-child(4) { animation-delay: 0.3s; }
+    .vp-bar:nth-child(5) { animation-delay: 0.2s; }
+    .vp-bar:nth-child(6) { animation-delay: 0.1s; }
+    .vp-bar:nth-child(7) { animation-delay: 0s; }
+
+    @keyframes wave {
+      0%,100% { height: 6px; }
+      50% { height: 32px; }
+    }
+
+    .vp-text {
+      font-size: 13px; color: var(--cream-dim);
+      line-height: 1.6; min-height: 40px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 10px; padding: 10px 14px;
+      margin-bottom: 14px;
+      font-style: italic;
+    }
+
+    .vp-actions {
+      display: flex; gap: 8px;
+    }
+
+    .vp-btn {
+      flex: 1; padding: 10px; border-radius: 10px; border: none;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s; font-family: inherit;
+    }
+
+    .vp-btn-primary {
+      background: linear-gradient(135deg, var(--green-bright), var(--green-vivid));
+      color: white;
+    }
+    .vp-btn-primary:hover { opacity: 0.85; }
+
+    .vp-btn-secondary {
+      background: rgba(255,255,255,0.06);
+      color: var(--cream-dim);
+      border: 1px solid rgba(159,219,85,0.1);
+    }
+    .vp-btn-secondary:hover { background: rgba(255,255,255,0.1); }
+
+    .vp-commands {
+      margin-top: 12px; border-top: 1px solid rgba(159,219,85,0.08); padding-top: 12px;
+    }
+
+    .vp-cmd-label {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px;
+      color: rgba(242,237,227,0.25); margin-bottom: 8px;
+    }
+
+    .vp-cmd-list {
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+
+    .vp-cmd-chip {
+      background: rgba(159,219,85,0.08);
+      border: 1px solid rgba(159,219,85,0.15);
+      color: rgba(242,237,227,0.5);
+      font-size: 11px; padding: 4px 10px; border-radius: 100px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .vp-cmd-chip:hover {
+      background: rgba(159,219,85,0.15); color: var(--green-lime);
+    }
+
+    /* Floating mic FAB */
+    .mic-fab {
+      position: fixed; bottom: 24px; right: 24px; z-index: 199;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--green-bright), var(--green-vivid));
+      border: none; cursor: pointer; color: white; font-size: 22px;
+      box-shadow: 0 8px 32px rgba(56,178,87,0.45);
+      transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .mic-fab:hover { transform: scale(1.1); box-shadow: 0 12px 40px rgba(56,178,87,0.6); }
+    .mic-fab.listening {
+      background: linear-gradient(135deg, #c0392b, #e74c3c);
+      animation: pulse-red 1s ease infinite;
+    }
+    .voice-panel.open ~ .mic-fab { transform: scale(0); opacity: 0; pointer-events: none; }
+
+    /* ==================== HERO ==================== */
+    .hero {
+      position: relative; z-index: 1;
+      text-align: center;
+      padding: 72px 24px 48px;
+    }
+
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(56,178,87,0.12);
+      border: 1px solid rgba(56,178,87,0.25);
+      color: var(--green-vivid);
+      font-size: 12px; font-weight: 600; letter-spacing: 1.8px;
+      text-transform: uppercase; padding: 8px 20px; border-radius: 100px;
+      margin-bottom: 28px;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    h1.hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(38px, 5.5vw, 72px);
+      font-weight: 900; line-height: 1.05;
+      color: var(--cream); margin-bottom: 20px;
+      animation: fadeUp 0.5s 0.1s ease both;
+    }
+
+    h1.hero-title em { color: var(--green-lime); font-style: italic; }
+
+    .hero-sub {
+      font-size: 17px; color: var(--cream-dim);
+      max-width: 480px; margin: 0 auto 40px;
+      line-height: 1.7; font-weight: 300;
+      animation: fadeUp 0.5s 0.2s ease both;
+    }
+
+    .stats-row {
+      display: flex; justify-content: center; gap: 40px;
+      animation: fadeUp 0.5s 0.3s ease both;
+      margin-bottom: 56px;
+    }
+
+    .stat-item { text-align: center; }
+    .stat-n {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px; font-weight: 700; color: var(--green-lime);
+    }
+    .stat-l {
+      font-size: 11px; color: rgba(242,237,227,0.35);
+      text-transform: uppercase; letter-spacing: 1.5px; margin-top: 2px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(20px); }
+      to { opacity:1; transform:translateY(0); }
+    }
+
+    /* ==================== UPLOAD AREA ==================== */
+    .upload-wrap {
+      position: relative; z-index: 1;
+      max-width: 660px; margin: 0 auto 56px;
+      padding: 0 20px;
+      animation: fadeUp 0.5s 0.4s ease both;
+    }
+
+    .drop-zone {
+      border: 2px dashed rgba(159,219,85,0.22);
+      border-radius: 22px;
+      padding: 56px 36px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: rgba(255,255,255,0.025);
+      position: relative; overflow: hidden;
+    }
+
+    .drop-zone::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, rgba(56,178,87,0.07) 0%, transparent 70%);
+      opacity: 0; transition: opacity 0.3s;
+    }
+
+    .drop-zone:hover, .drop-zone.over {
+      border-color: rgba(159,219,85,0.55);
+      background: rgba(56,178,87,0.07);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .drop-zone:hover::after, .drop-zone.over::after { opacity: 1; }
+
+    .dz-icon {
+      width: 76px; height: 76px; border-radius: 18px; margin: 0 auto 20px;
+      background: linear-gradient(135deg, rgba(42,110,63,0.5), rgba(56,178,87,0.25));
+      border: 1px solid rgba(159,219,85,0.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 34px; transition: transform 0.3s;
+    }
+
+    .drop-zone:hover .dz-icon { transform: scale(1.08) rotate(-6deg); }
+
+    .dz-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px; font-weight: 700; margin-bottom: 8px;
+    }
+
+    .dz-sub { font-size: 13px; color: var(--cream-faint); margin-bottom: 24px; }
+
+    .pick-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, var(--green-bright), var(--green-vivid));
+      color: white; font-size: 14px; font-weight: 600;
+      padding: 12px 28px; border-radius: 100px; border: none;
+      cursor: pointer; font-family: inherit;
+      box-shadow: 0 6px 24px rgba(56,178,87,0.35);
+      transition: all 0.3s;
+    }
+    .pick-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 32px rgba(56,178,87,0.5); }
+
+    .dz-hint { margin-top: 16px; font-size: 11px; color: rgba(242,237,227,0.25); letter-spacing: 1px; }
+
+    #fileInput { display: none; }
+
+    /* Preview */
+    .preview-box { display: none; margin-top: 20px; }
+    .preview-box.show { display: block; }
+
+    .prev-img-wrap {
+      border-radius: 14px; overflow: hidden; margin-bottom: 16px; position: relative;
+    }
+
+    .prev-img-wrap img {
+      width: 100%; height: 260px; object-fit: cover; display: block;
+    }
+
+    .prev-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(9,31,17,0.85) 0%, transparent 50%);
+    }
+
+    .scan-btn {
+      width: 100%; padding: 17px;
+      background: linear-gradient(135deg, var(--green-mid), var(--green-bright));
+      color: white; font-size: 15px; font-weight: 600;
+      border: none; border-radius: 14px; cursor: pointer;
+      font-family: inherit; display: flex; align-items: center;
+      justify-content: center; gap: 10px;
+      box-shadow: 0 8px 28px rgba(42,110,63,0.45);
+      transition: all 0.3s;
+    }
+    .scan-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(42,110,63,0.6); }
+    .scan-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Loading */
+    .loader-box { display: none; text-align: center; padding: 48px 24px; }
+    .loader-box.show { display: block; }
+
+    .spin-ring {
+      width: 52px; height: 52px; margin: 0 auto 20px;
+      border: 3px solid rgba(159,219,85,0.12);
+      border-top-color: var(--green-lime);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loader-title { font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 6px; }
+    .loader-sub { font-size: 13px; color: var(--cream-faint); }
+
+    /* Result */
+    .result-box {
+      display: none; margin-top: 20px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(159,219,85,0.12);
+      border-radius: 22px; overflow: hidden;
+    }
+    .result-box.show { display: block; animation: fadeUp 0.5s ease both; }
+
+    .res-top {
+      padding: 26px 28px;
+      border-bottom: 1px solid rgba(159,219,85,0.08);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    }
+
+    .res-disease {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px; font-weight: 700; color: var(--cream);
+    }
+    .res-crop { font-size: 13px; color: var(--cream-faint); margin-top: 4px; }
+
+    .sev-chip {
+      padding: 7px 16px; border-radius: 100px;
+      font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .sev-none { background: rgba(56,178,87,0.18); color: #38b257; border: 1px solid rgba(56,178,87,0.3); }
+    .sev-medium { background: rgba(230,126,34,0.18); color: #e67e22; border: 1px solid rgba(230,126,34,0.3); }
+    .sev-high { background: rgba(192,57,43,0.18); color: #e74c3c; border: 1px solid rgba(192,57,43,0.3); }
+    .sev-critical { background: rgba(192,57,43,0.3); color: #ff6b6b; border: 1px solid rgba(192,57,43,0.5); }
+
+    .conf-wrap { padding: 18px 28px; border-bottom: 1px solid rgba(159,219,85,0.08); }
+    .conf-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--cream-faint); margin-bottom: 8px; }
+    .conf-pct { color: var(--green-lime); font-weight: 700; }
+    .conf-track { height: 5px; background: rgba(255,255,255,0.07); border-radius: 10px; overflow: hidden; }
+    .conf-fill { height: 100%; background: linear-gradient(90deg, var(--green-bright), var(--green-lime)); border-radius: 10px; width: 0; transition: width 1.2s ease; }
+
+    /* Speak result button */
+    .speak-result-btn {
+      display: flex; align-items: center; gap: 8px;
+      margin: 0 28px 16px;
+      background: rgba(56,178,87,0.1);
+      border: 1px solid rgba(56,178,87,0.2);
+      color: var(--green-vivid);
+      font-size: 13px; font-weight: 600;
+      padding: 10px 18px; border-radius: 100px;
+      cursor: pointer; transition: all 0.2s; font-family: inherit;
+      width: calc(100% - 56px);
+      justify-content: center;
+    }
+    .speak-result-btn:hover { background: rgba(56,178,87,0.2); }
+    .speak-result-btn.speaking { background: rgba(212,168,67,0.15); border-color: rgba(212,168,67,0.3); color: var(--gold); }
+
+    .res-grid {
+      padding: 20px 28px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    }
+
+    .res-cell {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(159,219,85,0.07);
+      border-radius: 12px; padding: 16px;
+    }
+    .res-cell.wide { grid-column: 1/-1; }
+
+    .rc-icon { font-size: 18px; margin-bottom: 8px; }
+    .rc-label {
+      font-size: 10px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 1.5px; color: rgba(242,237,227,0.3); margin-bottom: 6px;
+    }
+    .rc-val { font-size: 13px; color: rgba(242,237,227,0.75); line-height: 1.6; }
+
+    .alt-preds { padding: 0 28px 20px; }
+    .alt-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(242,237,227,0.25); margin-bottom: 10px; }
+    .alt-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .alt-name { font-size: 12px; color: var(--cream-faint); width: 180px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .alt-track { flex: 1; height: 3px; background: rgba(255,255,255,0.06); border-radius: 10px; overflow: hidden; }
+    .alt-fill { height: 100%; background: rgba(159,219,85,0.35); border-radius: 10px; }
+    .alt-pct { font-size: 11px; color: rgba(242,237,227,0.3); width: 36px; text-align: right; }
+
+    .reset-btn {
+      display: block; width: calc(100% - 56px); margin: 0 28px 24px;
+      background: transparent;
+      border: 1px solid rgba(159,219,85,0.15);
+      color: var(--cream-faint); font-size: 13px;
+      padding: 11px; border-radius: 10px; cursor: pointer;
+      transition: all 0.25s; font-family: inherit;
+    }
+    .reset-btn:hover { border-color: rgba(159,219,85,0.4); color: var(--green-lime); background: rgba(56,178,87,0.06); }
+
+    /* ==================== CROPS GRID ==================== */
+    .crops-section {
+      position: relative; z-index: 1;
+      max-width: 1080px; margin: 0 auto 72px; padding: 0 20px;
+    }
+
+    .sec-head { text-align: center; margin-bottom: 40px; }
+    .sec-tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; color: var(--green-vivid); margin-bottom: 12px; display: block; }
+    .sec-title { font-family: 'Playfair Display', serif; font-size: 34px; font-weight: 700; }
+
+    .crops-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px;
+    }
+
+    .crop-tile {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(159,219,85,0.09);
+      border-radius: 14px; padding: 18px 14px;
+      transition: all 0.3s; text-align: center;
+    }
+    .crop-tile:hover {
+      background: rgba(56,178,87,0.07);
+      border-color: rgba(159,219,85,0.22);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 32px rgba(9,31,17,0.4);
+    }
+    .ct-emoji { font-size: 30px; margin-bottom: 10px; }
+    .ct-name { font-family: 'Playfair Display', serif; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .ct-count { font-size: 11px; color: rgba(242,237,227,0.35); }
+
+    /* ==================== FOOTER ==================== */
+    footer {
+      position: relative; z-index: 1;
+      text-align: center; padding: 32px 20px;
+      border-top: 1px solid rgba(159,219,85,0.07);
+      font-size: 12px; color: rgba(242,237,227,0.22);
+    }
+    footer em { color: var(--green-vivid); font-style: normal; }
+
+    /* Responsive */
+    @media(max-width:600px) {
+      nav { padding: 14px 16px; }
+      .nav-right { gap: 8px; }
+      .lang-btn { padding: 5px 10px; font-size: 11px; }
+      .voice-nav-btn span { display: none; }
+      .hero { padding: 48px 16px 36px; }
+      .stats-row { gap: 24px; }
+      .res-grid { grid-template-columns: 1fr; }
+      .res-cell.wide { grid-column: 1; }
+      .voice-panel { width: calc(100vw - 32px); right: 16px; bottom: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-layer"></div>
+<div class="grain"></div>
+
+<!-- ===== NAV ===== -->
+<nav>
+  <div class="logo">
+    <div class="logo-icon">🌿</div>
+    CropGuard
+  </div>
+  <div class="nav-right">
+    <div class="lang-switcher">
+      <button class="lang-btn active" onclick="setLang('en')" id="btn-en">EN</button>
+      <button class="lang-btn" onclick="setLang('hi')" id="btn-hi">हि</button>
+      <button class="lang-btn" onclick="setLang('te')" id="btn-te">తె</button>
+    </div>
+    <button class="voice-nav-btn" id="voiceNavBtn" onclick="toggleVoicePanel()">
+      <div class="mic-dot"></div>
+      <span data-i18n="voiceAssistant">Voice Assistant</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ===== VOICE PANEL ===== -->
+<div class="voice-panel" id="voicePanel">
+  <div class="vp-header">
+    <div class="vp-title">🎤 <span data-i18n="voiceAssistant">Voice Assistant</span></div>
+    <button class="vp-close" onclick="closeVoicePanel()">✕</button>
+  </div>
+
+  <div class="vp-visualizer">
+    <div class="vp-bar"></div><div class="vp-bar"></div><div class="vp-bar"></div>
+    <div class="vp-bar"></div><div class="vp-bar"></div><div class="vp-bar"></div>
+    <div class="vp-bar"></div>
+  </div>
+
+  <div class="vp-text" id="vpText">...</div>
+
+  <div class="vp-actions">
+    <button class="vp-btn vp-btn-primary" id="vpMicBtn" onclick="toggleListening()">🎤 <span data-i18n="speak">Speak</span></button>
+    <button class="vp-btn vp-btn-secondary" onclick="stopSpeaking()" data-i18n="stop">Stop</button>
+  </div>
+
+  <div class="vp-commands">
+    <div class="vp-cmd-label" data-i18n="tryCommands">Try saying:</div>
+    <div class="vp-cmd-list" id="vpCmdList"></div>
+  </div>
+</div>
+
+<!-- FAB mic button -->
+<button class="mic-fab" id="micFab" onclick="toggleVoicePanel()" title="Voice Assistant">🎤</button>
+
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <div class="hero-pill">🔬 <span data-i18n="heroTag">AI · 38 Disease Classes · Instant Results</span></div>
+  <h1 class="hero-title" data-i18n="heroTitle">Detect Crop Diseases<br>with <em>Precision</em></h1>
+  <p class="hero-sub" data-i18n="heroSub">Upload a leaf photo and get instant AI-powered disease diagnosis with treatment recommendations.</p>
+  <div class="stats-row">
+    <div class="stat-item"><div class="stat-n">38</div><div class="stat-l" data-i18n="statDiseases">Diseases</div></div>
+    <div class="stat-item"><div class="stat-n">14</div><div class="stat-l" data-i18n="statCrops">Crop Types</div></div>
+    <div class="stat-item"><div class="stat-n">AI</div><div class="stat-l" data-i18n="statPowered">Powered</div></div>
+  </div>
+</section>
+
+<!-- ===== UPLOAD ===== -->
+<div class="upload-wrap">
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="fileInput" accept="image/*"/>
+    <div class="dz-icon">🍃</div>
+    <div class="dz-title" data-i18n="dropTitle">Drop your leaf photo here</div>
+    <div class="dz-sub" data-i18n="dropSub">or click to browse from your device</div>
+    <button class="pick-btn" onclick="document.getElementById('fileInput').click()">
+      📷 <span data-i18n="choosePhoto">Choose Photo</span>
+    </button>
+    <div class="dz-hint">JPG · PNG · WEBP</div>
+  </div>
+
+  <div class="preview-box" id="previewBox">
+    <div class="prev-img-wrap">
+      <img id="prevImg" src="" alt="preview"/>
+      <div class="prev-overlay"></div>
+    </div>
+    <button class="scan-btn" id="scanBtn" onclick="doAnalyze()">
+      🔬 <span data-i18n="analyzeBtn">Analyze for Disease</span>
+    </button>
+  </div>
+
+  <div class="loader-box" id="loaderBox">
+    <div class="spin-ring"></div>
+    <div class="loader-title" data-i18n="analyzing">Analyzing your crop...</div>
+    <div class="loader-sub" data-i18n="analyzingSub">Running AI diagnosis across 38 disease classes</div>
+  </div>
+
+  <div class="result-box" id="resultBox">
+    <div class="res-top">
+      <div>
+        <div class="res-disease" id="resDiseaseEl">—</div>
+        <div class="res-crop" id="resCropEl">—</div>
+      </div>
+      <div class="sev-chip" id="resSevEl">—</div>
+    </div>
+
+    <div class="conf-wrap">
+      <div class="conf-row">
+        <span data-i18n="confidence">Confidence</span>
+        <span class="conf-pct" id="confPctEl">0%</span>
+      </div>
+      <div class="conf-track"><div class="conf-fill" id="confFillEl"></div></div>
+    </div>
+
+    <button class="speak-result-btn" id="speakResultBtn" onclick="speakResult()">
+      🔊 <span data-i18n="speakResult">Read Result Aloud</span>
+    </button>
+
+    <div class="res-grid">
+      <div class="res-cell">
+        <div class="rc-icon">🦠</div>
+        <div class="rc-label" data-i18n="pathogen">Pathogen</div>
+        <div class="rc-val" id="rcPathogen">—</div>
+      </div>
+      <div class="res-cell">
+        <div class="rc-icon">🌿</div>
+        <div class="rc-label" data-i18n="affectedParts">Affected Parts</div>
+        <div class="rc-val" id="rcParts">—</div>
+      </div>
+      <div class="res-cell wide">
+        <div class="rc-icon">🔍</div>
+        <div class="rc-label" data-i18n="symptoms">Symptoms</div>
+        <div class="rc-val" id="rcSymptoms">—</div>
+      </div>
+      <div class="res-cell">
+        <div class="rc-icon">💊</div>
+        <div class="rc-label" data-i18n="treatment">Treatment</div>
+        <div class="rc-val" id="rcTreatment">—</div>
+      </div>
+      <div class="res-cell">
+        <div class="rc-icon">🛡️</div>
+        <div class="rc-label" data-i18n="prevention">Prevention</div>
+        <div class="rc-val" id="rcPrevention">—</div>
+      </div>
+    </div>
+
+    <div class="alt-preds" id="altPreds"></div>
+    <button class="reset-btn" onclick="resetApp()" data-i18n="analyzeAnother">↩ Analyze Another Photo</button>
+  </div>
+</div>
+
+<!-- ===== CROPS GRID ===== -->
+<section class="crops-section">
+  <div class="sec-head">
+    <span class="sec-tag" data-i18n="coverage">Coverage</span>
+    <div class="sec-title" data-i18n="supportedCrops">Supported Crops</div>
+  </div>
+  <div class="crops-grid">
+    <div class="crop-tile"><div class="ct-emoji">🍎</div><div class="ct-name" data-i18n="cropApple">Apple</div><div class="ct-count">4 conditions</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🫐</div><div class="ct-name" data-i18n="cropBlueberry">Blueberry</div><div class="ct-count">1 condition</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🍒</div><div class="ct-name" data-i18n="cropCherry">Cherry</div><div class="ct-count">2 conditions</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🌽</div><div class="ct-name" data-i18n="cropCorn">Corn</div><div class="ct-count">4 conditions</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🍇</div><div class="ct-name" data-i18n="cropGrape">Grape</div><div class="ct-count">4 conditions</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🍊</div><div class="ct-name" data-i18n="cropOrange">Orange</div><div class="ct-count">2 conditions</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🍑</div><div class="ct-name" data-i18n="cropPeach">Peach</div><div class="ct-count">2 conditions</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🫑</div><div class="ct-name" data-i18n="cropPepper">Bell Pepper</div><div class="ct-count">2 conditions</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🥔</div><div class="ct-name" data-i18n="cropPotato">Potato</div><div class="ct-count">3 conditions</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🫒</div><div class="ct-name" data-i18n="cropRaspberry">Raspberry</div><div class="ct-count">1 condition</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🌱</div><div class="ct-name" data-i18n="cropSoybean">Soybean</div><div class="ct-count">1 condition</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🎃</div><div class="ct-name" data-i18n="cropSquash">Squash</div><div class="ct-count">2 conditions</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🍓</div><div class="ct-name" data-i18n="cropStrawberry">Strawberry</div><div class="ct-count">2 conditions</div></div>
+    <div class="crop-tile"><div class="ct-emoji">🍅</div><div class="ct-name" data-i18n="cropTomato">Tomato</div><div class="ct-count">10 conditions</div></div>
+  </div>
+</section>
+
+<footer>
+  CropGuard AI · Powered by <em>TensorFlow + MobileNetV2</em> · Made with ❤️
+</footer>
+
+<script>
+// ============================================================
+// TRANSLATIONS
+// ============================================================
+const i18n = {
+  en: {
+    voiceAssistant: "Voice Assistant",
+    speak: "Speak",
+    stop: "Stop",
+    tryCommands: "Try saying:",
+    heroTag: "AI · 38 Disease Classes · Instant Results",
+    heroTitle: `Detect Crop Diseases<br>with <em>Precision</em>`,
+    heroSub: "Upload a leaf photo and get instant AI-powered disease diagnosis with treatment recommendations.",
+    statDiseases: "Diseases", statCrops: "Crop Types", statPowered: "Powered",
+    dropTitle: "Drop your leaf photo here",
+    dropSub: "or click to browse from your device",
+    choosePhoto: "Choose Photo",
+    analyzeBtn: "Analyze for Disease",
+    analyzing: "Analyzing your crop...",
+    analyzingSub: "Running AI diagnosis across 38 disease classes",
+    confidence: "Confidence",
+    speakResult: "Read Result Aloud",
+    pathogen: "Pathogen", affectedParts: "Affected Parts",
+    symptoms: "Symptoms", treatment: "Treatment", prevention: "Prevention",
+    analyzeAnother: "↩ Analyze Another Photo",
+    coverage: "Coverage", supportedCrops: "Supported Crops",
+    cropApple:"Apple", cropBlueberry:"Blueberry", cropCherry:"Cherry",
+    cropCorn:"Corn", cropGrape:"Grape", cropOrange:"Orange",
+    cropPeach:"Peach", cropPepper:"Bell Pepper", cropPotato:"Potato",
+    cropRaspberry:"Raspberry", cropSoybean:"Soybean", cropSquash:"Squash",
+    cropStrawberry:"Strawberry", cropTomato:"Tomato",
+    greeting: "Hello! I am CropGuard voice assistant. I can help you detect crop diseases. Say 'upload photo' to start, or 'read result' to hear diagnosis.",
+    voiceCmds: ["upload photo", "read result", "switch to hindi", "switch to telugu", "what diseases", "help"],
+    cmdUpload: "Opening the upload option. Please select a leaf photo.",
+    cmdReadResult: "Please analyze a photo first before I can read the result.",
+    cmdHelp: "You can say: upload photo, read result, switch language, or ask about diseases.",
+    cmdDiseases: "I can detect 38 diseases across 14 crops including Apple, Tomato, Potato, Corn, Grape, and more.",
+    cmdSwitchHindi: "Switching to Hindi.",
+    cmdSwitchTelugu: "Switching to Telugu.",
+    cmdUnknown: "Sorry, I did not understand. Try saying: upload photo, read result, or help.",
+    lang: 'en-IN'
+  },
+  hi: {
+    voiceAssistant: "वॉइस असिस्टेंट",
+    speak: "बोलें",
+    stop: "रोकें",
+    tryCommands: "बोलके देखें:",
+    heroTag: "AI · 38 रोग वर्ग · तत्काल परिणाम",
+    heroTitle: `फसल रोगों का पता लगाएं<br><em>सटीकता</em> के साथ`,
+    heroSub: "पत्ती की फोटो अपलोड करें और AI द्वारा तुरंत रोग निदान पाएं।",
+    statDiseases: "रोग", statCrops: "फसल प्रकार", statPowered: "AI संचालित",
+    dropTitle: "यहाँ पत्ती की फोटो डालें",
+    dropSub: "या अपने डिवाइस से चुनें",
+    choosePhoto: "फोटो चुनें",
+    analyzeBtn: "रोग की जाँच करें",
+    analyzing: "आपकी फसल का विश्लेषण हो रहा है...",
+    analyzingSub: "38 रोग वर्गों में AI जांच चल रही है",
+    confidence: "विश्वसनीयता",
+    speakResult: "परिणाम सुनें",
+    pathogen: "रोगजनक", affectedParts: "प्रभावित भाग",
+    symptoms: "लक्षण", treatment: "उपचार", prevention: "रोकथाम",
+    analyzeAnother: "↩ दूसरी फोटो जाँचें",
+    coverage: "कवरेज", supportedCrops: "समर्थित फसलें",
+    cropApple:"सेब", cropBlueberry:"ब्लूबेरी", cropCherry:"चेरी",
+    cropCorn:"मक्का", cropGrape:"अंगूर", cropOrange:"संतरा",
+    cropPeach:"आड़ू", cropPepper:"शिमला मिर्च", cropPotato:"आलू",
+    cropRaspberry:"रसभरी", cropSoybean:"सोयाबीन", cropSquash:"कद्दू",
+    cropStrawberry:"स्ट्रॉबेरी", cropTomato:"टमाटर",
+    greeting: "नमस्ते! मैं CropGuard वॉइस असिस्टेंट हूं। फसल रोग पहचानने में मदद करता हूं। शुरू करने के लिए 'फोटो अपलोड' कहें।",
+    voiceCmds: ["फोटो अपलोड", "परिणाम सुनाओ", "अंग्रेजी में बदलो", "तेलुगु में बदलो", "कौन से रोग", "मदद"],
+    cmdUpload: "अपलोड विकल्प खुल रहा है। कृपया पत्ती की फोटो चुनें।",
+    cmdReadResult: "परिणाम सुनाने से पहले कृपया एक फोटो का विश्लेषण करें।",
+    cmdHelp: "आप कह सकते हैं: फोटो अपलोड, परिणाम सुनाओ, भाषा बदलो।",
+    cmdDiseases: "मैं 14 फसलों में 38 रोगों की पहचान कर सकता हूं।",
+    cmdSwitchHindi: "हिंदी में बदल रहा हूं।",
+    cmdSwitchTelugu: "तेलुगु में बदल रहा हूं।",
+    cmdUnknown: "माफ करें, समझ नहीं आया। फोटो अपलोड, परिणाम सुनाओ, या मदद कहें।",
+    lang: 'hi-IN'
+  },
+  te: {
+    voiceAssistant: "వాయిస్ అసిస్టెంట్",
+    speak: "మాట్లాడండి",
+    stop: "ఆపండి",
+    tryCommands: "ఇలా చెప్పండి:",
+    heroTag: "AI · 38 వ్యాధి తరగతులు · తక్షణ ఫలితాలు",
+    heroTitle: `పంట వ్యాధులను గుర్తించండి<br><em>ఖచ్చితంగా</em>`,
+    heroSub: "ఆకు ఫోటో అప్‌లోడ్ చేసి AI ద్వారా వ్యాధి నిర్ధారణ పొందండి.",
+    statDiseases: "వ్యాధులు", statCrops: "పంట రకాలు", statPowered: "AI శక్తి",
+    dropTitle: "ఇక్కడ ఆకు ఫోటో వేయండి",
+    dropSub: "లేదా మీ పరికరం నుండి ఎంచుకోండి",
+    choosePhoto: "ఫోటో ఎంచుకోండి",
+    analyzeBtn: "వ్యాధి పరీక్షించండి",
+    analyzing: "మీ పంటను విశ్లేషిస్తున్నాం...",
+    analyzingSub: "38 వ్యాధి తరగతులలో AI పరిశీలన జరుగుతోంది",
+    confidence: "విశ్వాసనీయత",
+    speakResult: "ఫలితం వినండి",
+    pathogen: "వ్యాధికారకం", affectedParts: "ప్రభావిత భాగాలు",
+    symptoms: "లక్షణాలు", treatment: "చికిత్స", prevention: "నివారణ",
+    analyzeAnother: "↩ మరొక ఫోటో పరీక్షించండి",
+    coverage: "కవరేజ్", supportedCrops: "మద్దతు ఉన్న పంటలు",
+    cropApple:"యాపిల్", cropBlueberry:"బ్లూబెర్రీ", cropCherry:"చెర్రీ",
+    cropCorn:"మొక్కజొన్న", cropGrape:"ద్రాక్ష", cropOrange:"నారింజ",
+    cropPeach:"పీచ్", cropPepper:"క్యాప్సికమ్", cropPotato:"బంగాళాదుంప",
+    cropRaspberry:"రాస్‌బెర్రీ", cropSoybean:"సోయాబీన్", cropSquash:"గుమ్మడికాయ",
+    cropStrawberry:"స్ట్రాబెర్రీ", cropTomato:"టమాటా",
+    greeting: "నమస్కారం! నేను CropGuard వాయిస్ అసిస్టెంట్‌ని. పంట వ్యాధులు గుర్తించడంలో సహాయం చేస్తాను. 'ఫోటో అప్‌లోడ్' అని చెప్పండి.",
+    voiceCmds: ["ఫోటో అప్‌లోడ్", "ఫలితం చదవండి", "ఇంగ్లీష్‌కు మారండి", "హిందీకి మారండి", "వ్యాధులు ఏమిటి", "సహాయం"],
+    cmdUpload: "అప్‌లోడ్ విభాగం తెరుచుచున్నాను. దయచేసి ఆకు ఫోటో ఎంచుకోండి.",
+    cmdReadResult: "ఫలితం వినడానికి ముందు దయచేసి ఒక ఫోటో విశ్లేషించండి.",
+    cmdHelp: "మీరు చెప్పవచ్చు: ఫోటో అప్‌లోడ్, ఫలితం చదవండి, భాష మార్చండి.",
+    cmdDiseases: "నేను 14 పంటలలో 38 వ్యాధులను గుర్తించగలను.",
+    cmdSwitchHindi: "హిందీకి మారుతున్నాను.",
+    cmdSwitchTelugu: "తెలుగుకు మారుతున్నాను.",
+    cmdUnknown: "క్షమించండి, అర్థం కాలేదు. ఫోటో అప్‌లోడ్, ఫలితం చదవండి, లేదా సహాయం చెప్పండి.",
+    lang: 'te-IN'
+  }
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let currentLang = 'en';
+let currentFile = null;
+let lastResult = null;
+let recognition = null;
+let synth = window.speechSynthesis;
+let isListening = false;
+let isSpeaking = false;
+const BACKEND = 'http://localhost:5000';
+
+// ============================================================
+// LANGUAGE
+// ============================================================
+function setLang(lang) {
+  currentLang = lang;
+  document.body.className = `lang-${lang}`;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`btn-${lang}`).classList.add('active');
+  applyTranslations();
+  // Greet in new language
+  setTimeout(() => speak(i18n[lang].greeting), 300);
+}
+
+function t(key) { return i18n[currentLang][key] || i18n['en'][key] || key; }
+
+function applyTranslations() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    const val = t(key);
+    if (el.tagName === 'H1') el.innerHTML = val;
+    else el.textContent = val;
+  });
+  updateVoiceCommands();
+}
+
+function updateVoiceCommands() {
+  const cmds = i18n[currentLang].voiceCmds || [];
+  document.getElementById('vpCmdList').innerHTML = cmds.map(c =>
+    `<div class="vp-cmd-chip" onclick="handleVoiceCmd('${c}')">${c}</div>`
+  ).join('');
+}
+
+// ============================================================
+// DRAG AND DROP
+// ============================================================
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) loadFile(f);
+});
+dropZone.addEventListener('click', () => document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', e => {
+  if (e.target.files[0]) loadFile(e.target.files[0]);
+});
+
+function loadFile(file) {
+  currentFile = file;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById('prevImg').src = ev.target.result;
+    dropZone.style.display = 'none';
+    show('previewBox');
+    hide('loaderBox'); hide('resultBox');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ============================================================
+// ANALYZE
+// ============================================================
+async function doAnalyze() {
+  if (!currentFile) return;
+  hide('previewBox'); show('loaderBox'); hide('resultBox');
+
+  const fd = new FormData();
+  fd.append('file', currentFile);
+
+  try {
+    const res = await fetch(`${BACKEND}/predict`, { method:'POST', body: fd });
+    if (!res.ok) throw new Error('Server error');
+    const data = await res.json();
+    lastResult = data;
+    showResult(data);
+  } catch(err) {
+    showError();
+  }
+}
+
+function showResult(data) {
+  hide('loaderBox');
+
+  document.getElementById('resDiseaseEl').textContent = data.disease || data.class || 'Unknown';
+  document.getElementById('resCropEl').textContent = data.crop ? `Crop: ${data.crop}` : '';
+
+  const conf = Math.round((data.confidence||0)*100);
+  document.getElementById('confPctEl').textContent = `${conf}%`;
+  setTimeout(() => { document.getElementById('confFillEl').style.width = `${conf}%`; }, 100);
+
+  const sev = (data.severity||'medium').toLowerCase();
+  const chip = document.getElementById('resSevEl');
+  chip.textContent = sev.charAt(0).toUpperCase()+sev.slice(1);
+  chip.className = 'sev-chip sev-'+(sev==='none'||sev==='healthy'?'none':sev==='critical'?'critical':sev==='high'?'high':'medium');
+
+  document.getElementById('rcPathogen').textContent = data.pathogen||'N/A';
+  document.getElementById('rcParts').textContent = data.affected_parts||'N/A';
+  document.getElementById('rcSymptoms').textContent = data.symptoms||'N/A';
+  document.getElementById('rcTreatment').textContent = data.treatment||'N/A';
+  document.getElementById('rcPrevention').textContent = data.prevention||'N/A';
+
+  if (data.top_predictions?.length) {
+    const html = `<div class="alt-label" data-i18n="confidence">Other Possibilities</div>` +
+      data.top_predictions.slice(1,4).map(p => {
+        const pct = Math.round(p.confidence*100);
+        return `<div class="alt-row">
+          <div class="alt-name">${p.class||p.disease}</div>
+          <div class="alt-track"><div class="alt-fill" style="width:${pct}%"></div></div>
+          <div class="alt-pct">${pct}%</div>
+        </div>`;
+      }).join('');
+    document.getElementById('altPreds').innerHTML = html;
+  }
+
+  show('resultBox');
+  // Auto-speak result
+  setTimeout(() => speakResult(), 600);
+}
+
+function showError() {
+  hide('loaderBox');
+  lastResult = null;
+  document.getElementById('resDiseaseEl').textContent = 'Connection Error';
+  document.getElementById('resCropEl').textContent = 'Make sure python app.py is running on port 5000';
+  document.getElementById('resSevEl').textContent = 'Error';
+  document.getElementById('resSevEl').className = 'sev-chip sev-high';
+  document.getElementById('confPctEl').textContent = '0%';
+  document.getElementById('rcPathogen').textContent = '—';
+  document.getElementById('rcParts').textContent = '—';
+  document.getElementById('rcSymptoms').textContent = 'Backend not connected. Run: python app.py';
+  document.getElementById('rcTreatment').textContent = '—';
+  document.getElementById('rcPrevention').textContent = '—';
+  show('resultBox');
+}
+
+function resetApp() {
+  currentFile = null; lastResult = null;
+  document.getElementById('fileInput').value = '';
+  dropZone.style.display = '';
+  hide('previewBox'); hide('loaderBox'); hide('resultBox');
+  document.getElementById('confFillEl').style.width = '0%';
+}
+
+// ============================================================
+// VOICE PANEL
+// ============================================================
+function toggleVoicePanel() {
+  const panel = document.getElementById('voicePanel');
+  const isOpen = panel.classList.contains('open');
+  if (isOpen) closeVoicePanel();
+  else {
+    panel.classList.add('open');
+    setVpText(t('greeting'));
+    speak(t('greeting'));
+  }
+}
+
+function closeVoicePanel() {
+  stopSpeaking();
+  stopListening();
+  document.getElementById('voicePanel').classList.remove('open');
+}
+
+function setVpText(txt) {
+  document.getElementById('vpText').textContent = txt;
+}
+
+// ============================================================
+// SPEECH SYNTHESIS (TTS)
+// ============================================================
+function speak(text) {
+  if (!synth) return;
+  stopSpeaking();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang = i18n[currentLang].lang || 'en-IN';
+  utt.rate = 0.92; utt.pitch = 1;
+
+  // Try to pick a matching voice
+  const voices = synth.getVoices();
+  const langCode = utt.lang.split('-')[0];
+  const match = voices.find(v => v.lang.startsWith(langCode)) || voices.find(v => v.lang.startsWith('en'));
+  if (match) utt.voice = match;
+
+  isSpeaking = true;
+  document.getElementById('voicePanel').classList.add('speaking');
+  document.getElementById('speakResultBtn').classList.add('speaking');
+
+  utt.onend = () => {
+    isSpeaking = false;
+    document.getElementById('voicePanel').classList.remove('speaking');
+    document.getElementById('speakResultBtn').classList.remove('speaking');
+  };
+  synth.speak(utt);
+}
+
+function stopSpeaking() {
+  if (synth) synth.cancel();
+  isSpeaking = false;
+  document.getElementById('voicePanel').classList.remove('speaking');
+  document.getElementById('speakResultBtn').classList.remove('speaking');
+}
+
+function speakResult() {
+  if (!lastResult) {
+    speak(t('cmdReadResult'));
+    return;
+  }
+  const d = lastResult;
+  const disease = d.disease || d.class || 'Unknown';
+  const conf = Math.round((d.confidence||0)*100);
+  const sev = d.severity || 'unknown';
+
+  let msg = '';
+  if (currentLang === 'hi') {
+    msg = `परिणाम: ${disease}। विश्वसनीयता ${conf} प्रतिशत। गंभीरता: ${sev}।`;
+    if (d.symptoms) msg += ` लक्षण: ${d.symptoms}.`;
+    if (d.treatment) msg += ` उपचार: ${d.treatment}.`;
+  } else if (currentLang === 'te') {
+    msg = `ఫలితం: ${disease}. విశ్వాసనీయత ${conf} శాతం. తీవ్రత: ${sev}.`;
+    if (d.symptoms) msg += ` లక్షణాలు: ${d.symptoms}.`;
+    if (d.treatment) msg += ` చికిత్స: ${d.treatment}.`;
+  } else {
+    msg = `Result: ${disease}. Confidence: ${conf} percent. Severity: ${sev}.`;
+    if (d.symptoms) msg += ` Symptoms: ${d.symptoms}.`;
+    if (d.treatment) msg += ` Treatment: ${d.treatment}.`;
+  }
+
+  setVpText(msg);
+  speak(msg);
+}
+
+// ============================================================
+// SPEECH RECOGNITION (STT)
+// ============================================================
+function toggleListening() {
+  if (isListening) stopListening();
+  else startListening();
+}
+
+function startListening() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    setVpText('Speech recognition not supported in this browser. Try Chrome.');
+    return;
+  }
+
+  recognition = new SR();
+  recognition.lang = i18n[currentLang].lang || 'en-IN';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    isListening = true;
+    setVpText('🎤 Listening...');
+    document.getElementById('vpMicBtn').textContent = '⏹ ' + t('stop');
+    document.getElementById('voiceNavBtn').classList.add('listening');
+    document.getElementById('micFab').classList.add('listening');
+  };
+
+  recognition.onresult = e => {
+    const transcript = e.results[0][0].transcript.toLowerCase().trim();
+    setVpText(`"${transcript}"`);
+    handleVoiceCmd(transcript);
+  };
+
+  recognition.onerror = e => {
+    setVpText('Could not hear clearly. Please try again.');
+    stopListening();
+  };
+
+  recognition.onend = () => stopListening();
+  recognition.start();
+}
+
+function stopListening() {
+  if (recognition) { try { recognition.stop(); } catch(e){} recognition = null; }
+  isListening = false;
+  document.getElementById('vpMicBtn').innerHTML = '🎤 <span data-i18n="speak">' + t('speak') + '</span>';
+  document.getElementById('voiceNavBtn').classList.remove('listening');
+  document.getElementById('micFab').classList.remove('listening');
+}
+
+function handleVoiceCmd(cmd) {
+  const c = cmd.toLowerCase();
+
+  // Upload commands
+  if (c.includes('upload') || c.includes('photo') || c.includes('फोटो') || c.includes('ఫోటో') || c.includes('अपलोड') || c.includes('అప్‌లోడ్')) {
+    setVpText(t('cmdUpload'));
+    speak(t('cmdUpload'));
+    document.getElementById('fileInput').click();
+    return;
+  }
+
+  // Read result
+  if (c.includes('result') || c.includes('read') || c.includes('परिणाम') || c.includes('ఫలితం') || c.includes('सुनाओ') || c.includes('చదవండి')) {
+    if (lastResult) speakResult();
+    else { setVpText(t('cmdReadResult')); speak(t('cmdReadResult')); }
+    return;
+  }
+
+  // Switch to Hindi
+  if (c.includes('hindi') || c.includes('हिंदी') || c.includes('హిందీ')) {
+    setVpText(t('cmdSwitchHindi'));
+    speak(t('cmdSwitchHindi'));
+    setTimeout(() => setLang('hi'), 1200);
+    return;
+  }
+
+  // Switch to Telugu
+  if (c.includes('telugu') || c.includes('తెలుగు') || c.includes('तेलुगु')) {
+    setVpText(t('cmdSwitchTelugu'));
+    speak(t('cmdSwitchTelugu'));
+    setTimeout(() => setLang('te'), 1200);
+    return;
+  }
+
+  // Switch to English
+  if (c.includes('english') || c.includes('अंग्रेजी') || c.includes('ఇంగ్లీష్')) {
+    speak('Switching to English.');
+    setTimeout(() => setLang('en'), 1000);
+    return;
+  }
+
+  // Diseases
+  if (c.includes('disease') || c.includes('रोग') || c.includes('వ్యాధి') || c.includes('कौन') || c.includes('ఏమిటి')) {
+    setVpText(t('cmdDiseases'));
+    speak(t('cmdDiseases'));
+    return;
+  }
+
+  // Help
+  if (c.includes('help') || c.includes('मदद') || c.includes('సహాయం')) {
+    setVpText(t('cmdHelp'));
+    speak(t('cmdHelp'));
+    return;
+  }
+
+  setVpText(t('cmdUnknown'));
+  speak(t('cmdUnknown'));
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function show(id) { document.getElementById(id).classList.add('show'); }
+function hide(id) { document.getElementById(id).classList.remove('show'); }
+
+// Init
+window.addEventListener('load', () => {
+  applyTranslations();
+  // Load voices
+  if (synth) { synth.getVoices(); synth.onvoiceschanged = () => synth.getVoices(); }
+});
+</script>
+</body>
+</html>

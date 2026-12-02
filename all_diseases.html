@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>All 38 Crop Diseases — CropGuard Reference</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--dark:#0f1a14;--card:#192820;--border:#2d4a38;--text:#e8f5ec;--muted:#7aab8a;--green:#1a7a4a;--green-l:#2ecc71}
+body{font-family:'DM Sans',sans-serif;background:var(--dark);color:var(--text);padding:32px 16px}
+.container{max-width:1100px;margin:0 auto}
+h1{font-family:'Syne',sans-serif;font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;
+   background:linear-gradient(135deg,#e8f5ec,#7aab8a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+   margin-bottom:8px}
+.subtitle{color:var(--muted);margin-bottom:36px;font-size:15px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:40px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 24px;text-align:center}
+.stat-n{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--green-l)}
+.stat-l{font-size:12px;color:var(--muted)}
+.crop-section{margin-bottom:48px}
+.crop-header{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.crop-icon{font-size:28px}
+.crop-name{font-family:'Syne',sans-serif;font-size:20px;font-weight:700}
+.crop-count{background:rgba(46,204,113,.12);border:1px solid rgba(46,204,113,.3);color:var(--green-l);
+            font-size:11px;padding:3px 12px;border-radius:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;
+      transition:transform .2s,border-color .2s}
+.card:hover{transform:translateY(-3px);border-color:var(--green)}
+.card-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.severity{font-size:11px;font-weight:600;padding:3px 12px;border-radius:20px;flex-shrink:0}
+.card-name{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;flex:1;line-height:1.3}
+.class-label{font-size:10px;color:var(--muted);font-family:monospace;margin-bottom:10px;
+              background:rgba(0,0,0,.25);padding:4px 8px;border-radius:6px;word-break:break-all}
+.row{margin-bottom:8px}
+.lbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;font-weight:600}
+.val{font-size:13px;line-height:1.5;color:#c8ddd0}
+.healthy-badge{display:inline-block;background:rgba(39,174,96,.15);border:1px solid rgba(39,174,96,.3);
+               color:#2ecc71;font-size:11px;padding:4px 14px;border-radius:20px;margin-top:6px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🌿 All 38 Crop Diseases</h1>
+<p class="subtitle">Complete disease reference for the CropGuard Detection System · PlantVillage Dataset</p>
+
+<div class="stats">
+  <div class="stat"><div class="stat-n">38</div><div class="stat-l">Total Classes</div></div>
+  <div class="stat"><div class="stat-n">14</div><div class="stat-l">Crop Types</div></div>
+  <div class="stat"><div class="stat-n">26</div><div class="stat-l">Disease Classes</div></div>
+  <div class="stat"><div class="stat-n">12</div><div class="stat-l">Healthy Classes</div></div>
+  <div class="stat"><div class="stat-n">2280</div><div class="stat-l">Dataset Images</div></div>
+</div>
+
+<div id="content"></div>
+</div>
+
+<script>
+const DISEASES = {
+  "🍎 Apple": [
+    {cls:"Apple___Apple_scab", name:"Apple Scab", pathogen:"Venturia inaequalis (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"Dark olive-green scabby lesions on leaves and fruit.", treatment:"Captan or myclobutanil at bud-break.", prevention:"Remove fallen leaves; plant resistant varieties."},
+    {cls:"Apple___Black_rot", name:"Black Rot", pathogen:"Botryosphaeria obtusa (Fungus)", sev:"High", sevColor:"#C0392B", symptoms:"Frog-eye leaf spots; black rotting of fruit.", treatment:"Captan or thiophanate-methyl; prune infected wood.", prevention:"Remove mummified fruit; prune dead branches."},
+    {cls:"Apple___Cedar_apple_rust", name:"Cedar Apple Rust", pathogen:"Gymnosporangium juniperi-virginianae (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"Bright orange-yellow spots on leaves; tube-like structures underneath.", treatment:"Myclobutanil or propiconazole at pink bud stage.", prevention:"Remove nearby juniper hosts; use resistant varieties."},
+    {cls:"Apple___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Vibrant green leaves; no lesions or scabs.", treatment:"No treatment needed.", prevention:"Regular monitoring and balanced fertilization."},
+  ],
+  "🫐 Blueberry": [
+    {cls:"Blueberry___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Healthy dark green leaves; no lesions.", treatment:"No treatment needed.", prevention:"Maintain soil pH 4.5–5.5; monitor regularly."},
+  ],
+  "🍒 Cherry": [
+    {cls:"Cherry_(including_sour)___Powdery_mildew", name:"Powdery Mildew", pathogen:"Podosphaera clandestina (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"White powdery coating; leaf curling and distortion.", treatment:"Sulfur, potassium bicarbonate, or trifloxystrobin.", prevention:"Improve air circulation; avoid excess nitrogen."},
+    {cls:"Cherry_(including_sour)___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Healthy glossy green leaves; no lesions.", treatment:"No treatment needed.", prevention:"Prune for airflow; avoid overhead irrigation."},
+  ],
+  "🌽 Corn (Maize)": [
+    {cls:"Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot", name:"Gray Leaf Spot", pathogen:"Cercospora zeae-maydis (Fungus)", sev:"High", sevColor:"#C0392B", symptoms:"Rectangular gray-tan lesions parallel to leaf veins.", treatment:"Strobilurin + triazole fungicides at VT/R1 stage.", prevention:"Crop rotation; resistant hybrids; residue management."},
+    {cls:"Corn_(maize)___Common_rust_", name:"Common Rust", pathogen:"Puccinia sorghi (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"Cinnamon-brown oval pustules on both leaf surfaces.", treatment:"Triazole fungicides (propiconazole) early if severe.", prevention:"Plant resistant hybrids; early planting."},
+    {cls:"Corn_(maize)___Northern_Leaf_Blight", name:"Northern Leaf Blight", pathogen:"Exserohilum turcicum (Fungus)", sev:"High", sevColor:"#C0392B", symptoms:"Large cigar-shaped tan-gray lesions on leaves.", treatment:"Propiconazole or pyraclostrobin at VT stage.", prevention:"Resistant hybrids; crop rotation; residue management."},
+    {cls:"Corn_(maize)___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Uniform green color; healthy tassel development.", treatment:"No treatment needed.", prevention:"Balanced fertilization; proper plant spacing."},
+  ],
+  "🍇 Grape": [
+    {cls:"Grape___Black_rot", name:"Black Rot", pathogen:"Guignardia bidwellii (Fungus)", sev:"High", sevColor:"#C0392B", symptoms:"Tan circular lesions with dark border; black mummified berries.", treatment:"Mancozeb or myclobutanil; critical timing at bloom.", prevention:"Remove mummified berries; prune for air circulation."},
+    {cls:"Grape___Esca_(Black_Measles)", name:"Esca / Black Measles", pathogen:"Phaeomoniella chlamydospora (Fungus complex)", sev:"High", sevColor:"#C0392B", symptoms:"Tiger-stripe yellowing between veins; dark berry spots; sudden vine collapse.", treatment:"No chemical cure. Remove and destroy infected wood.", prevention:"Pruning hygiene; wound protectants (Trichoderma)."},
+    {cls:"Grape___Leaf_blight_(Isariopsis_Leaf_Spot)", name:"Leaf Blight", pathogen:"Pseudocercospora vitis (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"Dark brown angular lesions with yellow halo; defoliation.", treatment:"Mancozeb or copper fungicides preventively.", prevention:"Improve canopy management; avoid excess irrigation."},
+    {cls:"Grape___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Lush green leaves; healthy cluster development.", treatment:"No treatment needed.", prevention:"Canopy management; monitor for downy and powdery mildew."},
+  ],
+  "🍊 Orange": [
+    {cls:"Orange___Haunglongbing_(Citrus_greening)", name:"Citrus Greening (HLB)", pathogen:"Candidatus Liberibacter asiaticus (Bacteria)", sev:"CRITICAL", sevColor:"#922B21", symptoms:"Blotchy mottled yellowing; lopsided bitter fruit; tree decline.", treatment:"NO CURE. Remove infected trees. Control psyllid insect vector.", prevention:"Quarantine; psyllid control; certified clean budwood only."},
+  ],
+  "🍑 Peach": [
+    {cls:"Peach___Bacterial_spot", name:"Bacterial Spot", pathogen:"Xanthomonas arboricola pv. pruni (Bacteria)", sev:"Medium", sevColor:"#E67E22", symptoms:"Water-soaked spots turning dark; shot-hole appearance; fruit cracking.", treatment:"Copper bactericides or oxytetracycline preventively.", prevention:"Windbreaks; resistant varieties; avoid overhead irrigation."},
+    {cls:"Peach___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Bright green leaves; healthy fruit development.", treatment:"No treatment needed.", prevention:"Fruit thinning; proper pruning; balanced fertilization."},
+  ],
+  "🫑 Bell Pepper": [
+    {cls:"Pepper,_bell___Bacterial_spot", name:"Bacterial Spot", pathogen:"Xanthomonas euvesicatoria (Bacteria)", sev:"Medium", sevColor:"#E67E22", symptoms:"Small water-soaked spots turning dark brown; defoliation; fruit lesions.", treatment:"Copper hydroxide + mancozeb tank mix.", prevention:"Disease-free seed; drip irrigation; 2-year crop rotation."},
+    {cls:"Pepper,_bell___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Dark green glossy leaves; healthy fruit without blemishes.", treatment:"No treatment needed.", prevention:"Consistent irrigation; stake plants; monitor for Phytophthora."},
+  ],
+  "🥔 Potato": [
+    {cls:"Potato___Early_blight", name:"Early Blight", pathogen:"Alternaria solani (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"Dark brown concentric ring target spots on older lower leaves.", treatment:"Chlorothalonil, mancozeb, or azoxystrobin at first sign.", prevention:"Avoid stress; adequate potassium; remove infected debris."},
+    {cls:"Potato___Late_blight", name:"Late Blight ⚠", pathogen:"Phytophthora infestans (Oomycete)", sev:"CRITICAL", sevColor:"#922B21", symptoms:"Water-soaked lesions turning brown-black rapidly; white sporulation; putrid smell.", treatment:"Apply metalaxyl + mancozeb IMMEDIATELY on 7-day schedule. Remove infected plants.", prevention:"Certified seed; resistant varieties; destroy cull piles; monitor disease forecasts."},
+    {cls:"Potato___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Uniform green leaflets; healthy stem; no lesions.", treatment:"No treatment needed.", prevention:"Certified seed potato; proper hilling; consistent watering."},
+  ],
+  "🍓 Strawberry": [
+    {cls:"Strawberry___Leaf_scorch", name:"Leaf Scorch", pathogen:"Diplocarpon earlianum (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"Dark purple spots enlarging to brown blotches; scorched appearance; defoliation.", treatment:"Captan or myclobutanil in early spring and fall.", prevention:"Renovate beds; disease-free runners; improve drainage."},
+    {cls:"Strawberry___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Bright green leaves; healthy runners and fruit.", treatment:"No treatment needed.", prevention:"Renovate annual beds; remove old leaves after harvest."},
+  ],
+  "🫐 Raspberry": [
+    {cls:"Raspberry___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Healthy green canes and leaves; no discoloration.", treatment:"No treatment needed.", prevention:"Trellis support; good air circulation; remove old canes."},
+  ],
+  "🌱 Soybean": [
+    {cls:"Soybean___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Trifoliate leaves with uniform green color; vigorous growth.", treatment:"No treatment needed.", prevention:"Inoculate with Bradyrhizobium; avoid soil compaction."},
+  ],
+  "🎃 Squash": [
+    {cls:"Squash___Powdery_mildew", name:"Powdery Mildew", pathogen:"Podosphaera xanthii (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"White powdery patches on upper leaf surface; yellowing.", treatment:"Potassium bicarbonate, sulfur, or trifloxystrobin.", prevention:"Plant resistant varieties; proper spacing; avoid shade."},
+  ],
+  "🍅 Tomato": [
+    {cls:"Tomato___Bacterial_spot", name:"Bacterial Spot", pathogen:"Xanthomonas vesicatoria (Bacteria)", sev:"Medium", sevColor:"#E67E22", symptoms:"Water-soaked spots turning dark brown with yellow halo; fruit lesions.", treatment:"Copper hydroxide + mancozeb every 5–7 days.", prevention:"Disease-free transplants; drip irrigation; avoid wet foliage."},
+    {cls:"Tomato___Early_blight", name:"Early Blight", pathogen:"Alternaria solani (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"Dark concentric ring target spots on lower leaves; collar rot.", treatment:"Chlorothalonil or mancozeb every 7–10 days.", prevention:"Remove lower leaves; balanced fertilization; mulch."},
+    {cls:"Tomato___Late_blight", name:"Late Blight ⚠", pathogen:"Phytophthora infestans (Oomycete)", sev:"CRITICAL", sevColor:"#922B21", symptoms:"Pale green lesions rapidly turning brown-black; white mold underneath.", treatment:"Mancozeb or chlorothalonil PREVENTIVELY every 5–7 days. Remove infected plants.", prevention:"Monitor forecasts; certified transplants; destroy infected material."},
+    {cls:"Tomato___Leaf_Mold", name:"Leaf Mold", pathogen:"Passalora fulva (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"Pale yellow spots on upper leaf; olive-green velvety mold underneath.", treatment:"Chlorothalonil or azoxystrobin; improve ventilation.", prevention:"Prune for airflow; reduce humidity below 85%."},
+    {cls:"Tomato___Septoria_leaf_spot", name:"Septoria Leaf Spot", pathogen:"Septoria lycopersici (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"Circular spots with gray center and tiny black pycnidia; severe defoliation.", treatment:"Chlorothalonil or mancozeb every 7–10 days.", prevention:"Mulch soil; stake plants; crop rotation; remove infected leaves."},
+    {cls:"Tomato___Spider_mites Two-spotted_spider_mite", name:"Spider Mite Damage", pathogen:"Tetranychus urticae (Mite — NOT a fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"Stippling and bronzing of leaves; fine webbing on undersides.", treatment:"Miticides: abamectin, bifenazate, or spiromesifen. NOT regular insecticides.", prevention:"Maintain irrigation; avoid dusty conditions; encourage predatory mites."},
+    {cls:"Tomato___Target_Spot", name:"Target Spot", pathogen:"Corynespora cassiicola (Fungus)", sev:"Medium", sevColor:"#E67E22", symptoms:"Dark brown concentric ring bull's-eye lesions on leaves, fruit, and stems.", treatment:"Azoxystrobin, chlorothalonil, or tebuconazole.", prevention:"Improve canopy airflow; avoid overhead irrigation."},
+    {cls:"Tomato___Tomato_Yellow_Leaf_Curl_Virus", name:"Yellow Leaf Curl Virus (TYLCV)", pathogen:"Begomovirus — spread by Whitefly", sev:"High", sevColor:"#C0392B", symptoms:"Upward leaf curling; yellow margins; stunted growth; flower drop.", treatment:"NO CURE. Control whitefly with imidacloprid. Remove infected plants.", prevention:"Reflective mulches; yellow sticky traps; resistant varieties."},
+    {cls:"Tomato___Tomato_mosaic_virus", name:"Tomato Mosaic Virus (ToMV)", pathogen:"Tobamovirus — highly contagious by contact", sev:"High", sevColor:"#C0392B", symptoms:"Mosaic light/dark green mottling; leaf distortion; fern-leaf; stunting.", treatment:"NO CURE. Remove ALL infected plants. Disinfect tools with 10% bleach.", prevention:"Virus-free seed; wash hands; disinfect tools before touching plants."},
+    {cls:"Tomato___healthy", name:"Healthy", pathogen:"None", sev:"Healthy", sevColor:"#27AE60", symptoms:"Uniform deep green leaves; no spots; vigorous growth.", treatment:"No treatment needed.", prevention:"Balanced NPK; consistent irrigation; inspect leaf undersides regularly."},
+  ],
+};
+
+const sevBg = {
+  "Healthy":"rgba(39,174,96,.15)","Low":"rgba(241,196,15,.15)",
+  "Medium":"rgba(230,126,34,.15)","High":"rgba(231,76,60,.15)",
+  "CRITICAL":"rgba(146,43,33,.25)"
+};
+
+const container = document.getElementById('content');
+for(const [crop, diseases] of Object.entries(DISEASES)){
+  const section = document.createElement('div');
+  section.className = 'crop-section';
+  section.innerHTML = `
+    <div class="crop-header">
+      <div class="crop-icon">${crop.split(' ')[0]}</div>
+      <div class="crop-name">${crop.slice(crop.indexOf(' ')+1)}</div>
+      <div class="crop-count">${diseases.length} class${diseases.length>1?'es':''}</div>
+    </div>
+    <div class="grid">
+      ${diseases.map(d => `
+        <div class="card">
+          <div class="card-top">
+            <div class="card-name">${d.name}</div>
+            <div class="severity" style="background:${sevBg[d.sev]||sevBg.Medium};color:${d.sevColor}">${d.sev}</div>
+          </div>
+          <div class="class-label">${d.cls}</div>
+          <div class="row"><div class="lbl">Pathogen</div><div class="val">${d.pathogen}</div></div>
+          <div class="row"><div class="lbl">Symptoms</div><div class="val">${d.symptoms}</div></div>
+          <div class="row"><div class="lbl">Treatment</div><div class="val">${d.treatment}</div></div>
+          <div class="row"><div class="lbl">Prevention</div><div class="val">${d.prevention}</div></div>
+        </div>
+      `).join('')}
+    </div>`;
+  container.appendChild(section);
+}
+</script>
+</body>
+</html>
